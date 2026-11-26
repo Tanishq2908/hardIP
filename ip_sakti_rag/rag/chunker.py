@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from .loaders import LoadedDocument
 
-# (regex, kind). Group 1 is the label number when present.
+
 HEADING_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^\s*(?:CHAPTER|Chapter)\s+([IVXLC]+[A-Z]?|\d+[A-Z]?)\b"), "chapter"),
     (re.compile(r"^\s*(?:PART|Part)\s+([IVXLC]+[A-Z]?|\d+[A-Z]?)\b"), "part"),
@@ -26,11 +26,11 @@ HEADING_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^\s*(?:Rule|RULE)\s+(\d+[A-Z]{0,2})\b"), "rule"),
     (re.compile(r"^\s*(?:Regulation|REGULATION)\s+(\d+[A-Z]{0,2})\b"), "regulation"),
     (re.compile(r"^\s*(?:Schedule|SCHEDULE)\s*([IVXLC]+|[A-Z]|\d+)?\b"), "schedule"),
-    # Indian statute style: "3. What are not inventions.—" / "10A. Something.–"
+
     (re.compile(r"^\s*(\d{1,3}[A-Z]{0,2})\.\s+[A-Z][^\n]{2,120}?(?:[—–]|\.-)"), "section"),
-    # Markdown headings in .md files
+
     (re.compile(r"^\s*#{1,4}\s+(.{2,100})$"), "heading"),
-    # Hindi headings
+
     (re.compile(r"^\s*(?:धारा|अनुच्छेद|नियम|अध्याय)\s+(\d+[A-Z]{0,2})"), "section"),
 ]
 
@@ -46,9 +46,9 @@ class Chunk:
     index: int
     page_start: int
     page_end: int
-    section_kind: str      # section / article / rule / ... / "" if none
-    section_label: str     # e.g. "Section 3" ("" if none)
-    chapter: str           # e.g. "Chapter II" ("" if none)
+    section_kind: str
+    section_label: str  
+    chapter: str           
     char_start: int
 
 
@@ -87,7 +87,7 @@ def _find_headings(text: str) -> list[tuple[int, str, str]]:
 def _units(text: str, base: int, max_len: int) -> list[tuple[int, str]]:
     """Break text into (offset, piece) units no longer than max_len."""
     units: list[tuple[int, str]] = []
-    for m in re.finditer(r"[^\n]+(?:\n(?!\n)[^\n]+)*", text):  # paragraphs
+    for m in re.finditer(r"[^\n]+(?:\n(?!\n)[^\n]+)*", text):
         para, pstart = m.group(0), base + m.start()
         if len(para) <= max_len:
             units.append((pstart, para))
@@ -99,7 +99,7 @@ def _units(text: str, base: int, max_len: int) -> list[tuple[int, str]]:
             cursor = idx + len(sent)
             if len(sent) <= max_len:
                 units.append((pstart + idx, sent))
-            else:  # very long sentence: hard window split on spaces
+            else:  
                 s = 0
                 while s < len(sent):
                     e = min(s + max_len, len(sent))
@@ -145,7 +145,6 @@ def chunk_document(doc: LoadedDocument, chunk_size: int = 1200, chunk_overlap: i
         return []
 
     headings = _find_headings(text)
-    # Segments: (start, end, kind, label, chapter)
     segments = []
     if headings:
         if headings[0][0] > 0:
@@ -159,7 +158,7 @@ def chunk_document(doc: LoadedDocument, chunk_size: int = 1200, chunk_overlap: i
     else:
         segments.append((0, len(text), "", "", ""))
 
-    # Merge tiny segments (e.g. a bare "CHAPTER II" line) into the next one
+
     merged: list[list] = []
     for seg in segments:
         seg = list(seg)
